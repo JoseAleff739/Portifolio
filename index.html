@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>José Aleff — Dev & Criador de Jogos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #12111c;
+    --bg-2: #1a1830;
+    --panel: #1f1c33;
+    --line: #322d52;
+    --ink: #f2eefc;
+    --ink-dim: #b9b3d6;
+    --magenta: #ff2e9a;
+    --cyan: #29f1e0;
+    --yellow: #ffe156;
+    --violet: #8b7fff;
+    --green: #4ade80;
+  }
+
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    background:
+      radial-gradient(ellipse at 20% -10%, rgba(139,127,255,.25), transparent 45%),
+      radial-gradient(ellipse at 90% 10%, rgba(41,241,224,.12), transparent 40%),
+      var(--bg);
+    color:var(--ink);
+    font-family:'Space Grotesk', sans-serif;
+    overflow-x:hidden;
+  }
+
+  ::selection{ background:var(--magenta); color:#12111c; }
+
+  a{ color:inherit; }
+
+  .scanlines{
+    position:fixed; inset:0; pointer-events:none; z-index:50;
+    background:repeating-linear-gradient(
+      to bottom, rgba(0,0,0,0) 0px, rgba(0,0,0,0) 2px, rgba(0,0,0,.06) 3px, rgba(0,0,0,0) 4px
+    );
+    mix-blend-mode:overlay;
+    opacity:.5;
+  }
+
+  .pixel{ font-family:'Press Start 2P', monospace; }
+  .mono{ font-family:'JetBrains Mono', monospace; }
+
+  header{
+    position:fixed; top:0; left:0; right:0; z-index:40;
+    display:flex; align-items:center; justify-content:space-between;
+    padding:18px clamp(20px,5vw,64px);
+    background:rgba(18,17,28,.7);
+    backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line);
+  }
+  .progress-track{
+    position:fixed; top:0; left:0; right:0; z-index:41;
+    height:3px; background:transparent; pointer-events:none;
+  }
+  .progress-fill{
+    height:100%; width:0%;
+    background:linear-gradient(90deg, var(--magenta), var(--violet), var(--cyan));
+    box-shadow:0 0 10px var(--magenta);
+    transition:width .1s linear;
+  }
+  .logo{
+    font-family:'Press Start 2P', monospace;
+    font-size:13px;
+    color:var(--yellow);
+    letter-spacing:1px;
+  }
+  .logo span{ color:var(--magenta); }
+  nav{ display:flex; gap:clamp(14px,3vw,32px); }
+  nav a{
+    text-decoration:none;
+    font-family:'JetBrains Mono', monospace;
+    font-size:13px;
+    color:var(--ink-dim);
+    letter-spacing:.5px;
+    transition:color .2s;
+    position:relative;
+  }
+  nav a::before{ content:'> '; color:var(--cyan); opacity:0; transition:opacity .2s; }
+  nav a:hover{ color:var(--ink); }
+  nav a:hover::before{ opacity:1; }
+
+  /* ---------- HERO ---------- */
+  .hero{
+    min-height:100svh;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center;
+    padding:120px 20px 60px;
+    position:relative;
+  }
+  .hero-canvas{
+    position:absolute; inset:0; width:100%; height:100%;
+    z-index:0; pointer-events:none;
+  }
+  .hero > *:not(.hero-canvas){ position:relative; z-index:1; }
+  .hero-eyebrow{
+    font-family:'JetBrains Mono', monospace;
+    color:var(--cyan);
+    font-size:13px;
+    letter-spacing:3px;
+    margin-bottom:22px;
+    display:flex; align-items:center; gap:10px;
+  }
+  .hero-eyebrow::before, .hero-eyebrow::after{
+    content:''; width:28px; height:1px; background:var(--cyan); opacity:.5;
+  }
+  .hero h1{
+    font-family:'Press Start 2P', monospace;
+    font-size:clamp(28px, 6.5vw, 62px);
+    line-height:1.4;
+    margin:0 0 26px;
+    color:var(--ink);
+    text-shadow:
+      0 0 8px rgba(255,46,154,.5),
+      3px 3px 0 var(--magenta),
+      6px 6px 0 var(--violet);
+  }
+  .hero p.sub{
+    max-width:620px;
+    color:var(--ink-dim);
+    font-size:clamp(15px,2vw,18px);
+    line-height:1.7;
+    margin:0 0 40px;
+  }
+  .hero-ctas{ display:flex; gap:18px; flex-wrap:wrap; justify-content:center; }
+
+  .btn{
+    font-family:'Press Start 2P', monospace;
+    font-size:12px;
+    padding:16px 26px;
+    border:2px solid var(--ink);
+    background:transparent;
+    color:var(--ink);
+    text-decoration:none;
+    cursor:pointer;
+    position:relative;
+    transition:transform .15s, box-shadow .15s, color .15s, border-color .15s;
+    display:inline-block;
+  }
+  .btn-primary{
+    border-color:var(--magenta);
+    color:var(--magenta);
+    box-shadow: 4px 4px 0 var(--magenta);
+  }
+  .btn-primary:hover{
+    transform:translate(2px,2px);
+    box-shadow: 2px 2px 0 var(--magenta);
+    background:var(--magenta);
+    color:#12111c;
+  }
+  .btn-ghost{
+    border-color:var(--cyan);
+    color:var(--cyan);
+    box-shadow: 4px 4px 0 var(--cyan);
+  }
+  .btn-ghost:hover{
+    transform:translate(2px,2px);
+    box-shadow: 2px 2px 0 var(--cyan);
+    background:var(--cyan);
+    color:#12111c;
+  }
+
+  .blink{ animation:blink 1.1s steps(1) infinite; }
+  @keyframes blink{ 50%{ opacity:0; } }
+
+  .press-start-hint{
+    margin-top:70px;
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px;
+    color:var(--ink-dim);
+    letter-spacing:2px;
+  }
+
+  /* ---------- SECTION WRAP ---------- */
+  section{ padding:110px clamp(20px,6vw,80px); position:relative; }
+  .section-head{ margin-bottom:56px; max-width:720px; }
+  .section-tag{
+    font-family:'JetBrains Mono', monospace;
+    font-size:13px;
+    color:var(--yellow);
+    letter-spacing:2px;
+    margin-bottom:14px;
+    display:block;
+  }
+  .section-title{
+    font-family:'Press Start 2P', monospace;
+    font-size:clamp(20px,3.4vw,32px);
+    line-height:1.6;
+    margin:0 0 18px;
+  }
+  .section-desc{ color:var(--ink-dim); font-size:16px; line-height:1.7; }
+
+  /* ---------- ABOUT ---------- */
+  #sobre{ background:var(--bg-2); border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
+  .about-grid{
+    display:grid;
+    grid-template-columns: 1.1fr .9fr;
+    gap:56px;
+    align-items:start;
+  }
+  @media (max-width:840px){ .about-grid{ grid-template-columns:1fr; } }
+  .about-text p{ color:var(--ink-dim); font-size:16px; line-height:1.8; margin:0 0 18px; }
+  .about-text strong{ color:var(--ink); }
+  .stat-card{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-left:4px solid var(--magenta);
+    padding:22px 24px;
+    margin-bottom:16px;
+  }
+  .stat-card h4{
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px;
+    color:var(--cyan);
+    letter-spacing:1.5px;
+    margin:0 0 8px;
+    text-transform:uppercase;
+  }
+  .stat-card p{ margin:0; color:var(--ink-dim); font-size:14px; line-height:1.6; }
+  .stat-card:nth-child(2){ border-left-color:var(--cyan); }
+  .stat-card:nth-child(3){ border-left-color:var(--yellow); }
+
+  /* ---------- PROJECTS ---------- */
+  .cabinets{
+    display:grid;
+    grid-template-columns:repeat(auto-fit, minmax(280px,1fr));
+    gap:28px;
+  }
+  .cabinet{
+    background:var(--panel);
+    border:1px solid var(--line);
+    padding:0;
+    position:relative;
+    overflow:hidden;
+    transition:transform .25s, border-color .25s;
+  }
+  .cabinet:hover{ transform:translateY(-6px); border-color:var(--accent, var(--magenta)); }
+  .cabinet-marquee{
+    padding:22px 22px 16px;
+    border-bottom:2px solid var(--line);
+    position:relative;
+  }
+  .cabinet-marquee::after{
+    content:'';
+    position:absolute; left:0; right:0; bottom:-2px; height:2px;
+    background:var(--accent, var(--magenta));
+    box-shadow:0 0 12px var(--accent, var(--magenta));
+  }
+  .cabinet-level{
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px;
+    color:var(--accent, var(--magenta));
+    letter-spacing:1.5px;
+    margin-bottom:10px;
+    display:block;
+  }
+  .cabinet h3{
+    font-family:'Press Start 2P', monospace;
+    font-size:15px;
+    line-height:1.6;
+    margin:0;
+    color:var(--ink);
+  }
+  .cabinet-body{ padding:22px; }
+  .cabinet-body p{ color:var(--ink-dim); font-size:14.5px; line-height:1.7; margin:0 0 18px; }
+  .tag-row{ display:flex; flex-wrap:wrap; gap:8px; }
+  .tag{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    padding:5px 10px;
+    border:1px solid var(--line);
+    color:var(--ink-dim);
+    letter-spacing:.5px;
+  }
+  .cabinet-cta{
+    display:inline-flex; align-items:center; gap:8px;
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px; letter-spacing:1px;
+    color: var(--accent, var(--magenta));
+    border:1px solid var(--accent, var(--magenta));
+    padding:9px 16px;
+    text-decoration:none;
+    margin-top:16px;
+    transition: background .2s, color .2s, transform .15s;
+  }
+  .cabinet-cta:hover{ background:var(--accent, var(--magenta)); color:#12111c; transform:translateX(2px); }
+
+  /* ---------- SKILLS ---------- */
+  #skills{ background:var(--bg-2); border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
+  .powerups{
+    display:grid;
+    grid-template-columns:repeat(auto-fit, minmax(180px,1fr));
+    gap:20px;
+  }
+  .powerup{
+    background:var(--panel);
+    border:1px solid var(--line);
+    padding:22px 20px;
+    text-align:center;
+    transition:border-color .2s, transform .2s;
+  }
+  .powerup:hover{ border-color:var(--cyan); transform:translateY(-4px); }
+  .powerup .icon{ font-size:26px; margin-bottom:12px; display:block; }
+  .powerup h4{
+    font-family:'JetBrains Mono', monospace;
+    font-size:13px;
+    margin:0 0 6px;
+    color:var(--ink);
+    letter-spacing:.5px;
+  }
+  .powerup p{ margin:0; font-size:12px; color:var(--ink-dim); }
+
+  /* ---------- EXPERIENCE / QUEST LOG ---------- */
+  .quest-log{ position:relative; max-width:760px; margin:0 auto; padding-left:34px; }
+  .quest-log::before{
+    content:''; position:absolute; left:6px; top:6px; bottom:6px; width:2px;
+    background:linear-gradient(var(--magenta), var(--cyan));
+  }
+  .quest{ position:relative; padding-bottom:44px; }
+  .quest:last-child{ padding-bottom:0; }
+  .quest::before{
+    content:''; position:absolute; left:-34px; top:4px; width:14px; height:14px;
+    background:var(--bg); border:2px solid var(--yellow); border-radius:50%;
+    box-shadow:0 0 10px var(--yellow);
+  }
+  .quest-status{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    color:var(--yellow);
+    letter-spacing:1.5px;
+    margin-bottom:8px;
+    display:block;
+  }
+  .quest h3{
+    font-family:'Press Start 2P', monospace;
+    font-size:15px;
+    margin:0 0 8px;
+    line-height:1.6;
+  }
+  .quest .org{ color:var(--cyan); font-family:'JetBrains Mono',monospace; font-size:13px; margin-bottom:10px; }
+  .quest p{ color:var(--ink-dim); font-size:14.5px; line-height:1.7; margin:0; }
+
+  /* ---------- CONTACT ---------- */
+  #contato{ text-align:center; }
+  .contact-links{
+    display:flex; flex-wrap:wrap; justify-content:center; gap:26px; margin-top:48px;
+  }
+  .contact-card{
+    background:var(--panel);
+    border:2px solid var(--line);
+    padding:30px 32px;
+    min-width:220px;
+    text-decoration:none;
+    position:relative;
+    overflow:hidden;
+    isolation:isolate;
+    transition:border-color .25s, transform .2s, box-shadow .2s;
+    box-shadow: 0 0 0 rgba(0,0,0,0);
+  }
+  .contact-card::before{
+    content:'';
+    position:absolute; top:0; left:-60%; width:40%; height:100%;
+    background:linear-gradient(120deg, transparent, rgba(255,255,255,.14), transparent);
+    transform:skewX(-20deg);
+    transition:left .6s ease;
+    z-index:-1;
+  }
+  .contact-card:hover::before{ left:130%; }
+  .contact-card:hover{
+    border-color:var(--accent, var(--magenta));
+    transform:translate(-2px,-7px);
+    box-shadow:6px 6px 0 var(--accent, var(--magenta));
+  }
+  .contact-card:active{
+    transform:translate(2px,1px);
+    box-shadow:2px 2px 0 var(--accent, var(--magenta));
+  }
+  .contact-card .icon{
+    width:30px; height:30px; margin:0 auto 16px; display:block;
+    color:var(--accent, var(--magenta));
+    transition:transform .3s ease;
+  }
+  .contact-card:hover .icon{ transform:scale(1.15) rotate(-6deg); }
+  .contact-card .label{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    color:var(--ink-dim);
+    letter-spacing:1.5px;
+    display:block;
+    margin-bottom:8px;
+  }
+  .contact-card .value{ font-size:15px; color:var(--ink); font-weight:600; word-break:break-word; }
+  .contact-hint{
+    margin-top:32px;
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px;
+    color:var(--ink-dim);
+    letter-spacing:2px;
+  }
+
+  footer{
+    text-align:center;
+    padding:40px 20px 50px;
+    color:var(--ink-dim);
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px;
+    border-top:1px solid var(--line);
+  }
+  footer .hearts{ color:var(--magenta); }
+
+  @media (prefers-reduced-motion: reduce){
+    html{ scroll-behavior:auto; }
+    .blink{ animation:none; }
+  }
+
+  .reveal{ opacity:0; transform:translateY(24px); transition:opacity .6s ease, transform .6s ease; }
+  .reveal.in{ opacity:1; transform:translateY(0); }
+</style>
+</head>
+<body>
+
+<div class="scanlines"></div>
+
+<header>
+  <div class="logo">JOSÉ<span>_</span>ALEFF</div>
+  <nav>
+    <a href="#sobre">sobre</a>
+    <a href="#projetos">projetos</a>
+    <a href="#skills">skills</a>
+    <a href="#experiencia">jornada</a>
+    <a href="#contato">contato</a>
+  </nav>
+</header>
+<div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+
+<section class="hero">
+  <canvas class="hero-canvas" id="starfield"></canvas>
+  <span class="hero-eyebrow">NEW GAME</span>
+  <h1 class="glitch-title" data-text="JOSÉ ALEFF">JOSÉ ALEFF</h1>
+  <p class="sub">
+    Desenvolvedor e criador de jogos. Transformo ideias em telas, níveis e código —
+    de dungeons neon a labirintos de palavras. Atualmente finalizando o curso técnico
+    de Informática para Internet no SENAI.
+  </p>
+  <div class="hero-ctas">
+    <a href="#projetos" class="btn btn-primary">▶ VER PROJETOS</a>
+    <a href="#contato" class="btn btn-ghost">✉ FALAR COMIGO</a>
+  </div>
+  <div class="press-start-hint mono">PRESS <span class="blink">▼</span> TO SCROLL</div>
+</section>
+
+<section id="sobre" class="reveal">
+  <div class="section-head">
+    <span class="section-tag">01 // SOBRE MIM</span>
+    <h2 class="section-title">QUEM É O JOGADOR</h2>
+  </div>
+  <div class="about-grid">
+    <div class="about-text">
+      <p>
+        Sou <strong>José Aleff</strong>, desenvolvedor apaixonado por criar experiências —
+        principalmente jogos. Já construí desde clássicos reinventados, como o
+        <strong>Stackbloks</strong> (meu próprio Tetris), até projetos originais como o
+        <strong>Dungeon Neon</strong>, um jogo onde o objetivo é coletar moedas para
+        conseguir atravessar o portal e avançar de fase.
+      </p>
+      <p>
+        Além dos jogos, também desenvolvo sites, sempre buscando unir uma boa lógica de
+        programação com uma interface que tenha personalidade. Estou finalizando o curso
+        técnico de <strong>Informática para Internet no SENAI</strong>, onde venho
+        aprofundando minhas habilidades em programação para web.
+      </p>
+      <p>
+        Gosto de aprender construindo: cada projeto novo é uma desculpa para testar uma
+        mecânica, um efeito visual ou uma ideia diferente.
+      </p>
+    </div>
+    <div class="about-side">
+      <div class="stat-card">
+        <h4>Formação</h4>
+        <p>Técnico em Informática para Internet — SENAI (em fase de conclusão)</p>
+      </div>
+      <div class="stat-card">
+        <h4>Foco</h4>
+        <p>Desenvolvimento de jogos e sites, com atenção especial à experiência do jogador/usuário</p>
+      </div>
+      <div class="stat-card">
+        <h4>GitHub</h4>
+        <p>github.com/JoseAleff739</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="projetos" class="reveal">
+  <div class="section-head">
+    <span class="section-tag">02 // PROJETOS</span>
+    <h2 class="section-title">SELECIONE UMA FASE</h2>
+    <p class="section-desc">Alguns dos jogos e sites que já criei. Cada card é uma fase — clique para saber mais sobre cada uma.</p>
+  </div>
+  <div class="cabinets">
+
+    <div class="cabinet" style="--accent: var(--magenta)">
+      <div class="cabinet-marquee">
+        <span class="cabinet-level">FASE 01</span>
+        <h3>DUNGEON NEON</h3>
+      </div>
+      <div class="cabinet-body">
+        <p>
+          Jogo original em que o objetivo é coletar moedas espalhadas pela masmorra
+          para conseguir abrir o portal e avançar. Estética neon, ritmo de ação e
+          progressão por fases.
+        </p>
+        <div class="tag-row">
+          <span class="tag">Jogo</span>
+          <span class="tag">Projeto original</span>
+          <span class="tag">Neon / Arcade</span>
+        </div>
+        <a class="cabinet-cta" href="https://josealeff739.github.io/DUNGEON-NEON/" target="_blank" rel="noopener">▶ JOGAR</a>
+      </div>
+    </div>
+
+    <div class="cabinet" style="--accent: var(--cyan)">
+      <div class="cabinet-marquee">
+        <span class="cabinet-level">FASE 02</span>
+        <h3>STACKBLOKS</h3>
+      </div>
+      <div class="cabinet-body">
+        <p>
+          Meu Tetris próprio, batizado de Stackbloks: queda de peças, rotação e
+          limpeza de linhas. Um exercício de lógica, colisão e manipulação de grid.
+        </p>
+        <div class="tag-row">
+          <span class="tag">Jogo clássico</span>
+          <span class="tag">Lógica de grid</span>
+        </div>
+        <a class="cabinet-cta" href="https://josealeff739.github.io/jogo-novo/" target="_blank" rel="noopener">▶ JOGAR</a>
+      </div>
+    </div>
+
+    <div class="cabinet" style="--accent: var(--yellow)">
+      <div class="cabinet-marquee">
+        <span class="cabinet-level">FASE 03</span>
+        <h3>PALAVRAS ESQUECIDAS</h3>
+      </div>
+      <div class="cabinet-body">
+        <p>
+          Jogo de palavras onde o desafio é redescobrir termos "esquecidos".
+          Foco em mecânica de texto, validação de palavras e progressão de níveis.
+        </p>
+        <div class="tag-row">
+          <span class="tag">Jogo de palavras</span>
+          <span class="tag">Puzzle</span>
+        </div>
+        <a class="cabinet-cta" href="https://josealeff739.github.io/As-Palavras-Esquecidas/" target="_blank" rel="noopener">▶ JOGAR</a>
+      </div>
+    </div>
+
+    <div class="cabinet" style="--accent: var(--green)">
+      <div class="cabinet-marquee">
+        <span class="cabinet-level">FASE 04 // TCC</span>
+        <h3>PISCITRACK</h3>
+      </div>
+      <div class="cabinet-body">
+        <p>
+          Trabalho de Conclusão de Curso do técnico em Informática para Internet
+          (SENAI). Projeto web publicado em produção, aplicando na prática tudo o
+          que aprendi ao longo do curso.
+        </p>
+        <div class="tag-row">
+          <span class="tag">TCC</span>
+          <span class="tag">Web app</span>
+          <span class="tag">Em produção</span>
+        </div>
+        <a class="cabinet-cta" href="https://piscitrack.page.gd/?i=1" target="_blank" rel="noopener">▶ ACESSAR PROJETO</a>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<section id="skills" class="reveal">
+  <div class="section-head">
+    <span class="section-tag">03 // HABILIDADES</span>
+    <h2 class="section-title">INVENTÁRIO</h2>
+    <p class="section-desc">
+      As ferramentas que uso para construir jogos e sites. (Edite esta lista com as
+      tecnologias específicas que você mais domina!)
+    </p>
+  </div>
+  <div class="powerups">
+    <div class="powerup">
+      <span class="icon">📄</span>
+      <h4>HTML5</h4>
+      <p>Estrutura de páginas e jogos web</p>
+    </div>
+    <div class="powerup">
+      <span class="icon">🎨</span>
+      <h4>CSS3</h4>
+      <p>Estilo, layout e responsividade</p>
+    </div>
+    <div class="powerup">
+      <span class="icon">⚡</span>
+      <h4>JavaScript</h4>
+      <p>Lógica de jogos e interatividade</p>
+    </div>
+    <div class="powerup">
+      <span class="icon">🕹️</span>
+      <h4>Game Design</h4>
+      <p>Mecânicas, fases e progressão</p>
+    </div>
+    <div class="powerup">
+      <span class="icon">🔧</span>
+      <h4>Git & GitHub</h4>
+      <p>Versionamento dos projetos</p>
+    </div>
+    <div class="powerup">
+      <span class="icon">🧩</span>
+      <h4>Resolução de problemas</h4>
+      <p>Lógica de programação aplicada</p>
+    </div>
+    <div class="powerup">
+      <span class="icon">🐘</span>
+      <h4>PHP</h4>
+      <p>Back-end e lógica de servidor</p>
+    </div>
+    <div class="powerup">
+      <span class="icon">🏗️</span>
+      <h4>MVC</h4>
+      <p>Arquitetura Model-View-Controller</p>
+    </div>
+    <div class="powerup">
+      <span class="icon">🗄️</span>
+      <h4>SQL</h4>
+      <p>Modelagem e consultas em banco de dados</p>
+    </div>
+  </div>
+</section>
+
+<section id="experiencia" class="reveal">
+  <div class="section-head">
+    <span class="section-tag">04 // EXPERIÊNCIA</span>
+    <h2 class="section-title">DIÁRIO DE MISSÕES</h2>
+  </div>
+  <div class="quest-log">
+    <div class="quest">
+      <span class="quest-status">EM ANDAMENTO</span>
+      <h3>TÉCNICO EM INFORMÁTICA PARA INTERNET</h3>
+      <div class="org">SENAI</div>
+      <p>
+        Curso técnico com foco em desenvolvimento web, em fase final de conclusão.
+        Aprofundando conhecimentos em lógica de programação, front-end e boas práticas
+        de desenvolvimento.
+      </p>
+    </div>
+    <div class="quest">
+      <span class="quest-status">PROJETOS PESSOAIS</span>
+      <h3>CRIAÇÃO DE JOGOS E SITES</h3>
+      <div class="org">Independente</div>
+      <p>
+        Desenvolvimento autoral de jogos (Stackbloks, Palavras Esquecidas, Dungeon Neon,
+        entre outros) e de sites, aplicando na prática o que venho aprendendo.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section id="contato" class="reveal">
+  <div class="section-head" style="margin-left:auto; margin-right:auto; text-align:center;">
+    <span class="section-tag">05 // CONTATO</span>
+    <h2 class="section-title">CONTINUAR?</h2>
+    <p class="section-desc">Bora conversar sobre um projeto, uma vaga ou só trocar ideia sobre jogos.</p>
+  </div>
+  <div class="contact-links">
+    <a class="contact-card" style="--accent: var(--magenta)" href="https://github.com/JoseAleff739" target="_blank" rel="noopener">
+      <svg class="icon" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5C5.73.5.98 5.25.98 11.52c0 4.99 3.24 9.22 7.73 10.72.56.1.77-.24.77-.54 0-.27-.01-1.16-.02-2.1-3.15.68-3.81-1.34-3.81-1.34-.51-1.31-1.25-1.66-1.25-1.66-1.02-.7.08-.69.08-.69 1.13.08 1.72 1.16 1.72 1.16 1 1.72 2.63 1.22 3.27.94.1-.73.39-1.22.71-1.5-2.51-.29-5.16-1.26-5.16-5.6 0-1.24.44-2.25 1.16-3.05-.12-.29-.5-1.44.11-3 0 0 .95-.3 3.12 1.16a10.8 10.8 0 0 1 5.68 0c2.16-1.46 3.11-1.16 3.11-1.16.62 1.56.23 2.71.11 3 .73.8 1.16 1.81 1.16 3.05 0 4.35-2.66 5.31-5.19 5.59.41.35.77 1.03.77 2.09 0 1.51-.01 2.72-.01 3.09 0 .3.2.65.78.54A10.53 10.53 0 0 0 23.02 11.5C23.02 5.25 18.27.5 12 .5Z"/></svg>
+      <span class="label">GITHUB</span>
+      <span class="value">JoseAleff739</span>
+    </a>
+    <a class="contact-card" style="--accent: var(--cyan)" href="mailto:0001135144@senaimgaluno.com.br">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2.5" y="4.5" width="19" height="15" rx="1.5"/><path d="m3 6 9 7 9-7"/></svg>
+      <span class="label">E-MAIL</span>
+      <span class="value">0001135144@senaimgaluno.com.br</span>
+    </a>
+  </div>
+  <div class="contact-hint blink">▼ CLIQUE PARA CONECTAR ▼</div>
+</section>
+
+<footer>
+  &lt;/&gt; feito por José Aleff <span class="hearts">♥</span> — 2026
+</footer>
+
+<script>
+  const revealEls = document.querySelectorAll('.reveal');
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if(entry.isIntersecting){
+        entry.target.classList.add('in');
+        io.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.12 });
+  revealEls.forEach(el => io.observe(el));
+</script>
+
+</body>
+</html>
